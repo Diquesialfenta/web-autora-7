@@ -14,6 +14,7 @@ import Lectura from "./pages/Lectura";
 import Audiolibros from "./pages/Audiolibros";
 import ObraDetalle from "./pages/ObraDetalle";
 import AdminObras from "./pages/AdminObras";
+import Proximamente from "./pages/Proximamente";
 
 const queryClient = new QueryClient();
 
@@ -30,6 +31,7 @@ const App = () => (
             <Route path="/obras/:slug" element={<ObraDetalle />} />
             <Route path="/lectura" element={<Lectura />} />
             <Route path="/audiolibros" element={<Audiolibros />} />
+            <Route path="/proximamente" element={<Proximamente />} />
             <Route path="/admin/obras" element={<AdminObras />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 const navItems = [
   { href: "https://6ae2f44fbbb843748d70b80123044f13-96c31799-d0e9-4d0a-abb4-043e2c.fly.dev/#biografia", label: "Biografía" },
   { href: "https://6ae2f44fbbb843748d70b80123044f13-96c31799-d0e9-4d0a-abb4-043e2c.fly.dev/obras", label: "Obras" },
+  { href: "https://6ae2f44fbbb843748d70b80123044f13-96c31799-d0e9-4d0a-abb4-043e2c.fly.dev/proximamente", label: "Próximamente" },
   { href: "https://6ae2f44fbbb843748d70b80123044f13-96c31799-d0e9-4d0a-abb4-043e2c.fly.dev/lectura", label: "Lectura" },
   { href: "/audiolibros", label: "Audiolibros" },
   { href: "/#contacto", label: "Contacto" },

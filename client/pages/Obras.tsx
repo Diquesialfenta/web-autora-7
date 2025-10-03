@@ -86,12 +86,18 @@ function Category({ categoryId, items }: { categoryId: WorkCategoryId; items: Ar
 }
 
 function groupByCategory(works: Array<{ slug: string; title: string; genre: string; date: string; synopsis: string; coverUrl?: string | null }>) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
   const map: Record<WorkCategoryId, Array<{ slug: string; title: string; genre: string; date: string; synopsis: string; coverUrl?: string | null }>> = {
     historica: [],
     suspense: [],
     contemporanea: [],
   };
   for (const w of works) {
+    const d = new Date(w.date);
+    if (!(d instanceof Date) || isNaN(d.getTime())) continue;
+    d.setHours(0, 0, 0, 0);
+    if (d.getTime() > today.getTime()) continue; // exclude upcoming from published list
     let id: WorkCategoryId = "contemporanea";
     if (w.genre === "Romántica histórica") id = "historica";
     else if (w.genre === "Romántica suspense") id = "suspense";

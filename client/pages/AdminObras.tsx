@@ -11,9 +11,19 @@ export default function AdminObras() {
   const [links, setLinks] = useState<Array<{ label: string; url: string }>>([]);
   const [cover, setCover] = useState<File | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [status, setStatus] = useState<"published" | "upcoming">("published");
 
   const mutation = useMutation({
     mutationFn: async () => {
+      // Basic validation to align with "Próximamente": if upcoming, date must be future
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      if (status === "upcoming" && (!date || isNaN(d.getTime()) || d.getTime() <= today.getTime())) {
+        throw new Error("Para 'Próximamente', la fecha debe ser futura.");
+      }
+
       const fd = new FormData();
       fd.append("title", title);
       fd.append("synopsis", synopsis);
@@ -43,6 +53,7 @@ export default function AdminObras() {
       setGenre("");
       setLinks([]);
       setCover(null);
+      setStatus("published");
       qc.invalidateQueries({ queryKey: ["works"] });
     },
     onError: (e: any) => setMessage(e?.message || "Error"),
@@ -77,6 +88,16 @@ export default function AdminObras() {
           <div>
             <label className="block text-sm font-medium">Fecha de publicación</label>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required className="mt-1 w-full rounded-md border bg-background p-2 ring-1 ring-inset ring-border" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium">Estado</label>
+            <select value={status} onChange={(e) => setStatus(e.target.value as any)} className="mt-1 w-full rounded-md border bg-background p-2 ring-1 ring-inset ring-border">
+              <option value="published">Publicada</option>
+              <option value="upcoming">Próximamente</option>
+            </select>
+          </div>
+          <div className="sm:col-span-1 sm:col-start-3 text-xs text-muted-foreground self-end">
+            {status === "upcoming" ? "Se mostrará en 'Próximamente'. Usa una fecha futura." : "Se mostrará en 'Obras' si la fecha es hoy o anterior."}
           </div>
           <div className="sm:col-span-2">
             <label className="block text-sm font-medium">Género</label>
