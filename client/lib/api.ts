@@ -14,3 +14,20 @@ export async function fetchWorkBySlug(slug: string): Promise<WorkDTO | null> {
   const data = await res.json();
   return data.item as WorkDTO;
 }
+
+export async function deleteWork(id: string, adminSecret: string): Promise<void> {
+  const res = await fetch(`/api/works/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { "x-admin-secret": adminSecret },
+  });
+  if (!res.ok) {
+    let msg = `Error ${res.status}`;
+    try {
+      const data = await res.clone().json();
+      msg = (data && (data.error || data.message)) || msg;
+    } catch {
+      try { msg = await res.text(); } catch {}
+    }
+    throw new Error(msg || "Error al eliminar obra");
+  }
+}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export default function AdminObras() {
   const qc = useQueryClient();
@@ -12,6 +12,35 @@ export default function AdminObras() {
   const [cover, setCover] = useState<File | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [status, setStatus] = useState<"published" | "upcoming">("published");
+
+  const { data: works = [] } = useQuery({ queryKey: ["works"], queryFn: async () => {
+    const res = await fetch("/api/works");
+    if (!res.ok) throw new Error("Error al cargar obras");
+    const data = await res.json();
+    return data.items as Array<{ id: string; title: string; date: string; genre: string; slug: string }>;
+  }});
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/works/${encodeURIComponent(id)}`, { method: "DELETE", headers: { "x-admin-secret": secret } });
+      if (!res.ok) {
+        let msg = `Error ${res.status}`;
+        try {
+          const data = await res.clone().json();
+          msg = (data && (data.error || data.message)) || msg;
+        } catch {
+          try { msg = await res.text(); } catch {}
+        }
+        throw new Error(msg || "Error al eliminar obra");
+      }
+      return {} as const;
+    },
+    onSuccess: () => {
+      setMessage("Obra eliminada correctamente");
+      qc.invalidateQueries({ queryKey: ["works"] });
+    },
+    onError: (e: any) => setMessage(e?.message || "Error"),
+  });
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -121,6 +150,39 @@ export default function AdminObras() {
           {message && <span className="text-sm text-muted-foreground">{message}</span>}
         </div>
       </form>
+      <hr className="my-10" />
+      <section className="max-w-3xl">
+        <h2 className="font-brand text-2xl md:text-3xl">Obras creadas</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Elimina cualquier obra de forma permanente.</p>
+        <ul className="mt-4 divide-y rounded-2xl border">
+          {works.map((w) => (
+            <li key={w.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-medium">{w.title}</p>
+                <p className="text-xs text-muted-foreground">{w.genre} · {w.date}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="rounded-md px-3 py-2 text-sm ring-1 ring-inset ring-border hover:bg-secondary"
+                  onClick={() => {
+                    if (!secret) { setMessage("Introduce la contraseña de administración"); return; }
+                    const ok = window.confirm(`¿Eliminar "${w.title}"? Esta acción no se puede deshacer.`);
+                    if (!ok) return;
+                    deleteMutation.mutate(w.id);
+                  }}
+                  disabled={deleteMutation.isPending}
+                >
+                  {deleteMutation.isPending ? "Eliminando..." : "Eliminar"}
+                </button>
+              </div>
+            </li>
+          ))}
+          {works.length === 0 && (
+            <li className="p-6 text-sm text-muted-foreground">Aún no hay obras creadas.</li>
+          )}
+        </ul>
+      </section>
     </div>
   );
 }
