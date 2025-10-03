@@ -152,3 +152,38 @@ export const createWork = [
     res.status(201).json(payload);
   }) as RequestHandler,
 ];
+
+export const deleteWork: RequestHandler = async (req, res) => {
+  const adminSecret = process.env.ADMIN_SECRET;
+  const provided = req.header("x-admin-secret") ?? "";
+  if (adminSecret && provided !== adminSecret) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const { id } = req.params as { id: string };
+  if (!id) return res.status(400).json({ error: "id requerido" });
+
+  const supabase = getServiceClient();
+
+  const { data: row, error: fetchErr } = await supabase
+    .from("works")
+    .select("id, slug")
+    .eq("id", id)
+    .maybeSingle();
+  if (fetchErr) return res.status(500).json({ error: fetchErr.message });
+  if (!row) return res.status(404).json({ error: "Not found" });
+
+  const { error: delErr } = await supabase.from("works").delete().eq("id", id);
+  if (delErr) return res.status(500).json({ error: delErr.message });
+
+  const bucket = "covers";
+  try {
+    const { data: files, error: listErr } = await supabase.storage.from(bucket).list(row.slug);
+    if (!listErr && Array.isArray(files) && files.length) {
+      const toRemove = files.map((f) => `${row.slug}/${f.name}`);
+      await supabase.storage.from(bucket).remove(toRemove);
+    }
+  } catch {}
+
+  return res.status(204).send();
+};
