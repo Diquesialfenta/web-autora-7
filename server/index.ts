@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo";
-import { listWorks, getWorkBySlug, createWork } from "./routes/works";
+import { listWorks, getWorkBySlug, createWork, deleteWork } from "./routes/works";
 
 export function createServer() {
   const app = express();
@@ -24,6 +24,7 @@ export function createServer() {
   app.get("/api/works", listWorks);
   app.get("/api/works/:slug", getWorkBySlug);
   app.post("/api/works", createWork);
+  app.delete("/api/works/:id", deleteWork);
 
   return app;
 }
